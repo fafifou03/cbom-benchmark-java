@@ -11,7 +11,7 @@ final class A007_L05 extends Base {
         var generator = KeyPairGenerator.getInstance(selected);
         var alice = generator.generateKeyPair();
         var bob = generator.generateKeyPair();
-        var agreement = KeyAgreement.getInstance("X25519");
+        var agreement = KeyAgreement.getInstance(generator.getAlgorithm());
         agreement.init(alice.getPrivate());
         agreement.doPhase(bob.getPublic(), true);
         byte[] a = agreement.generateSecret();
