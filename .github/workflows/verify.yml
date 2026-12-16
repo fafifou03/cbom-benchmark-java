@@ -1,0 +1,41 @@
+name: Functional validation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      NATIVE_ROOT: /tmp/inventory-deps
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends cmake ninja-build
+      - name: Restore native build
+        id: native
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: /tmp/inventory-deps
+          key: ubuntu-24-x64-${{ hashFiles('.github/install.sh') }}
+      - name: Build native libraries
+        if: steps.native.outputs.cache-hit != 'true'
+        run: bash .github/install.sh
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '25.0.1+8'
+      - name: Install provider
+        run: |
+          curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/1.87/bcprov-jdk18on-1.87.jar -o /tmp/bc.jar
+          echo "12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa  /tmp/bc.jar" | sha256sum -c
+          echo "BC_JAR=/tmp/bc.jar" >> "$GITHUB_ENV"
+      - name: Run functional checks
+        run: python3 run.py
