@@ -1,0 +1,47 @@
+"""Build a clean executable and run all cases or a single case ID."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+root = Path(__file__).resolve().parent
+os.chdir(root)
+build = root / ".build"
+build.mkdir(exist_ok=True)
+win = os.name == "nt"
+args = sys.argv[1:]
+if len(args) > 1:
+    raise SystemExit("Pass one case ID or omit it to run everything.")
+
+
+def run(*cmd):
+    subprocess.run([str(s) for s in cmd], check=True)
+
+
+prefix = Path(os.environ["NATIVE_ROOT"]).resolve()
+extra = Path(os.getenv("OQS_ROOT", prefix)).resolve()
+includes = ["-I" + str(p / "include") for p in (extra, prefix)]
+directories = [str(p / "lib") for p in (extra, prefix)]
+libraries = ["oqs", "ssl", "crypto"]
+flags = ["-L" + p for p in directories] + ["-l" + lib for lib in libraries]
+if not win:
+    os.environ["LD_LIBRARY_PATH"] = os.pathsep.join(directories + [os.getenv("LD_LIBRARY_PATH", "")])
+else:
+    os.environ["PATH"] = os.pathsep.join([str(p / "bin") for p in (extra, prefix)] + [os.environ["PATH"]])
+os.environ["OPENSSL_MODULES"] = str(prefix / "lib" / "ossl-modules")
+cc = os.environ.get("CC", "cc")
+
+lib = build / ("bridge.dll" if win else "libbridge.so")
+os.environ["BRIDGE"] = str(lib)
+
+jdk = Path(os.environ["JAVA_HOME"]) / "include"
+includes.extend(["-I" + str(jdk), "-I" + str(jdk / ("win32" if win else "linux"))])
+
+run(cc, "-shared", "-fPIC", *includes, "native/bridge.c", "-o", lib,
+    *(["-Wl,--export-all-symbols"] if win else []), *flags)
+
+classpath = os.pathsep.join([str(build), os.environ["BC_JAR"]])
+sources = sorted(str(p) for p in Path("src").rglob("*.java"))
+(build / "sources").write_text("\n".join(sources), encoding="utf-8")
+run("javac", "-cp", classpath, "-d", build, "@.build/sources")
+run("java", "--enable-native-access=ALL-UNNAMED", "-cp", classpath, "Main", *args)
