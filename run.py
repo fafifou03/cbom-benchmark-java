@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import sys
 
 root = Path(__file__).resolve().parent
@@ -40,8 +41,10 @@ includes.extend(["-I" + str(jdk), "-I" + str(jdk / ("win32" if win else "linux")
 run(cc, "-shared", "-fPIC", *includes, "native/bridge.c", "-o", lib,
     *(["-Wl,--export-all-symbols"] if win else []), *flags)
 
-classpath = os.pathsep.join([str(build), os.environ["BC_JAR"]])
-sources = sorted(str(p) for p in Path("src").rglob("*.java"))
-(build / "sources").write_text("\n".join(sources), encoding="utf-8")
-run("javac", "-cp", classpath, "-d", build, "@.build/sources")
+maven = shutil.which("mvn.cmd" if win else "mvn")
+if not maven:
+    raise SystemExit("Maven is required on PATH")
+run(maven, "-B", "-ntp", "compile", "dependency:copy-dependencies")
+classpath = os.pathsep.join([str(root / "target" / "classes"),
+                             str(root / "target" / "dependency" / "*")])
 run("java", "--enable-native-access=ALL-UNNAMED", "-cp", classpath, "Main", *args)

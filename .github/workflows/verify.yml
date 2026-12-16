@@ -2,7 +2,7 @@ name: Functional validation
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, standard-java-maven]
 permissions:
   contents: read
 jobs:
@@ -32,10 +32,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '25.0.1+8'
-      - name: Install provider
+          cache: maven
+      - name: Compile Java sources
         run: |
-          curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/1.87/bcprov-jdk18on-1.87.jar -o /tmp/bc.jar
-          echo "12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa  /tmp/bc.jar" | sha256sum -c
-          echo "BC_JAR=/tmp/bc.jar" >> "$GITHUB_ENV"
+          mvn -B -ntp compile dependency:copy-dependencies
+          test -f target/classes/Main.class
+          echo "12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa  target/dependency/bcprov-jdk18on-1.87.jar" | sha256sum -c
       - name: Run functional checks
         run: python3 run.py
