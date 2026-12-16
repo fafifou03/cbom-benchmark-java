@@ -1,0 +1,25 @@
+"""Build a clean executable and run all cases or a single case ID."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+root = Path(__file__).resolve().parent
+os.chdir(root)
+build = root / ".build"
+build.mkdir(exist_ok=True)
+win = os.name == "nt"
+args = sys.argv[1:]
+if len(args) > 1:
+    raise SystemExit("Pass one case ID or omit it to run everything.")
+
+
+def run(*cmd):
+    subprocess.run([str(s) for s in cmd], check=True)
+
+
+classpath = str(build)
+sources = sorted(str(p) for p in Path("src").rglob("*.java"))
+(build / "sources").write_text("\n".join(sources), encoding="utf-8")
+run("javac", "-cp", classpath, "-d", build, "@.build/sources")
+run("java", "--enable-native-access=ALL-UNNAMED", "-cp", classpath, "Main", *args)
