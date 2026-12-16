@@ -11,7 +11,7 @@ final class A008_L06 extends Base {
         var generator = KeyPairGenerator.getInstance(A008_L06_Source.select());
 
         var pair = generator.generateKeyPair();
-        var signer = Signature.getInstance("Ed25519");
+        var signer = Signature.getInstance(generator.getAlgorithm());
 
         signer.initSign(pair.getPrivate());
         signer.update(message);

@@ -13,7 +13,7 @@ final class CT15 extends Base {
             check(HexFormat.of()
                     .formatHex(digest.digest(message))
                     .equals("ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a219299"
-                            + "2a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"));
+                        + "2a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"));
         }
     }
 }
